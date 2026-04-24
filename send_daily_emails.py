@@ -4,9 +4,6 @@ from email.message import EmailMessage
 from anthropic import Anthropic
 
 
-EMAILS_PER_ACCOUNT = 2
-
-
 def get_env(name):
     value = os.getenv(name)
     if not value:
@@ -14,17 +11,20 @@ def get_env(name):
     return value
 
 
-def generate_email(client, sender_email, email_number):
+def generate_email(client, sender_email, recipient_email, email_number):
     prompt = f"""
-Write a short, natural, professional email.
+Write a short, natural email.
 
-Sender: {sender_email}
-Email number today: {email_number}
+Context:
+- Sender: {sender_email}
+- Recipient: {recipient_email}
+- This is email number {email_number} sent by this sender today.
 
 Rules:
 - Keep it under 100 words.
-- Make it realistic.
+- Make it realistic and casual-professional.
 - Do not mention AI.
+- Do not include fake phone numbers, addresses, or links.
 - Return exactly this format:
 
 SUBJECT: ...
@@ -35,7 +35,10 @@ BODY: ...
         model="claude-sonnet-4-5",
         max_tokens=300,
         messages=[
-            {"role": "user", "content": prompt}
+            {
+                "role": "user",
+                "content": prompt
+            }
         ]
     )
 
@@ -51,7 +54,15 @@ BODY: ...
     return subject, body
 
 
-def send_email(smtp_host, smtp_port, sender_email, sender_password, recipient_email, subject, body):
+def send_email(
+    smtp_host,
+    smtp_port,
+    sender_email,
+    sender_password,
+    recipient_email,
+    subject,
+    body
+):
     msg = EmailMessage()
     msg["From"] = sender_email
     msg["To"] = recipient_email
@@ -69,7 +80,6 @@ def main():
 
     smtp_host = get_env("SMTP_HOST")
     smtp_port = get_env("SMTP_PORT")
-    recipient_email = get_env("RECIPIENT_EMAIL")
 
     accounts = [
         {
@@ -86,12 +96,23 @@ def main():
         },
     ]
 
-    for account in accounts:
-        sender_email = account["email"]
-        sender_password = account["password"]
+    for sender_account in accounts:
+        sender_email = sender_account["email"]
+        sender_password = sender_account["password"]
 
-        for i in range(1, EMAILS_PER_ACCOUNT + 1):
-            subject, body = generate_email(client, sender_email, i)
+        recipients = [
+            account["email"]
+            for account in accounts
+            if account["email"] != sender_email
+        ]
+
+        for email_number, recipient_email in enumerate(recipients, start=1):
+            subject, body = generate_email(
+                client=client,
+                sender_email=sender_email,
+                recipient_email=recipient_email,
+                email_number=email_number
+            )
 
             send_email(
                 smtp_host=smtp_host,
@@ -100,10 +121,10 @@ def main():
                 sender_password=sender_password,
                 recipient_email=recipient_email,
                 subject=subject,
-                body=body,
+                body=body
             )
 
-            print(f"Sent email {i} from {sender_email} to {recipient_email}")
+            print(f"Sent email {email_number} from {sender_email} to {recipient_email}")
 
 
 if __name__ == "__main__":
