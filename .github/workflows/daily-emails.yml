@@ -1,0 +1,42 @@
+name: Daily Emails
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  send-emails:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run email script
+        env:
+          CLAUDE_API_KEY: ${{ secrets.CLAUDE_API_KEY }}
+
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+
+          EMAIL_1_ADDRESS: ${{ secrets.EMAIL_1_ADDRESS }}
+          EMAIL_1_PASSWORD: ${{ secrets.EMAIL_1_PASSWORD }}
+
+          EMAIL_2_ADDRESS: ${{ secrets.EMAIL_2_ADDRESS }}
+          EMAIL_2_PASSWORD: ${{ secrets.EMAIL_2_PASSWORD }}
+
+          EMAIL_3_ADDRESS: ${{ secrets.EMAIL_3_ADDRESS }}
+          EMAIL_3_PASSWORD: ${{ secrets.EMAIL_3_PASSWORD }}
+
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+
+        run: python send_daily_emails.py
