@@ -37,6 +37,6 @@ jobs:
           EMAIL_3_ADDRESS: ${{ secrets.EMAIL_3_ADDRESS }}
           EMAIL_3_PASSWORD: ${{ secrets.EMAIL_3_PASSWORD }}
 
-          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        
 
         run: python send_daily_emails.py
